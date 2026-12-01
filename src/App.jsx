@@ -53,10 +53,25 @@ function SocialIcon({ type }) {
   }
 }
 
+function ContactIcon({ type }) {
+  const paths = {
+    phone: <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.4 19.4 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.9a2 2 0 0 1-.5 2.1L8 8.9a16 16 0 0 0 6 6l1.2-1.3a2 2 0 0 1 2.1-.5c.9.3 1.9.6 2.9.7a2 2 0 0 1 1.8 2.1Z" />,
+    email: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
+    location: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" /><circle cx="12" cy="10" r="2.5" /></>,
+  };
+
+  return (
+    <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[type]}
+    </svg>
+  );
+}
+
 export default function App() {
   const [theme, setTheme] = useState("dark");
   const [imgError, setImgError] = useState(false);
   const [activeNav, setActiveNav] = useState("home");
+  const [menuOpen, setMenuOpen] = useState(false);
   const [activeSkillCat, setActiveSkillCat] = useState("All");
   const [activeProjectCat, setActiveProjectCat] = useState("All");
   const [formData, setFormData] = useState({
@@ -70,21 +85,16 @@ export default function App() {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
-  useEffect(() => {
-    const sectionIds = ["home", "about", "skills", "projects", "cv", "contact"];
-    const handleScroll = () => {
-      const scrollPos = window.scrollY + 150;
-      for (let i = sectionIds.length - 1; i >= 0; i--) {
-        const el = document.getElementById(sectionIds[i]);
-        if (el && el.offsetTop <= scrollPos) {
-          setActiveNav(sectionIds[i]);
-          break;
-        }
-      }
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  const handlePageClick = (event) => {
+    const link = event.target.closest('a[href^="#"]');
+    const sectionId = link?.getAttribute("href")?.slice(1);
+    if (["home", "about", "skills", "projects", "cv", "contact"].includes(sectionId)) {
+      event.preventDefault();
+      setActiveNav(sectionId);
+      setMenuOpen(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
 
   const toggleTheme = () => {
     setTheme((prev) => (prev === "dark" ? "light" : "dark"));
@@ -124,80 +134,103 @@ export default function App() {
   }, [activeProjectCat]);
 
   return (
-    <div className="page">
+    <div className="page" data-active={activeNav} onClick={handlePageClick}>
       {/* Top Navbar */}
       <header className="topbar">
-        <div className="container topbar-inner">
-          <a
-            href="#home"
-            className="brand-box"
-            onClick={() => setActiveNav("home")}
-          >
-            <span className="brand-badge">
-              {profile.name.charAt(0).toUpperCase()}
-            </span>
-            <span className="brand-text-wrap">
-              <span className="brand-title">{profile.brandTitle}</span>
-              <span className="brand-sub">{profile.brandSub}</span>
-            </span>
-          </a>
+        <div className="welcome-strip">
+          <div className="container welcome-strip-inner">
+            <p>Welcome to {profile.name}'s portfolio</p>
+            <div className="welcome-controls">
+              <div className="top-social-links" aria-label="Social media">
+                {[
+                  ["github", profile.github],
+                  ["linkedin", profile.linkedin],
+                  ["telegram", profile.telegram],
+                  ["instagram", profile.instagram],
+                ].map(([type, href]) => (
+                  <a
+                    key={type}
+                    className="top-social-link"
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={type.charAt(0).toUpperCase() + type.slice(1)}
+                    title={type.charAt(0).toUpperCase() + type.slice(1)}
+                  >
+                    <SocialIcon type={type} />
+                  </a>
+                ))}
+              </div>
+              <button
+                type="button"
+                className="theme-toggle"
+                onClick={toggleTheme}
+                aria-label="Toggle theme"
+                title="Toggle theme"
+              >
+                {theme === "dark" ? "☀️" : "🌙"}
+              </button>
+            </div>
+          </div>
+        </div>
 
-          <nav className="nav-pill" aria-label="Main navigation">
-            <a
-              href="#home"
-              className={`nav-link ${activeNav === "home" ? "active" : ""}`}
-              onClick={() => setActiveNav("home")}
-            >
-              Home
+        <div className="identity-strip">
+          <div className="container identity-strip-inner">
+            <a href="#home" className="identity-brand" onClick={() => setActiveNav("home")}>
+              <span className="identity-avatar">
+                {!imgError ? (
+                  <img src={profile.avatarUrl} alt={profile.avatarAlt} onError={() => setImgError(true)} />
+                ) : (
+                  <span>{profile.name.charAt(0).toUpperCase()}</span>
+                )}
+                <span className="identity-online-dot" />
+              </span>
+              <span className="identity-name">{profile.name}</span>
             </a>
-            <a
-              href="#about"
-              className={`nav-link ${activeNav === "about" ? "active" : ""}`}
-              onClick={() => setActiveNav("about")}
-            >
-              About
-            </a>
-            <a
-              href="#skills"
-              className={`nav-link ${activeNav === "skills" ? "active" : ""}`}
-              onClick={() => setActiveNav("skills")}
-            >
-              Skills
-            </a>
-            <a
-              href="#projects"
-              className={`nav-link ${activeNav === "projects" ? "active" : ""}`}
-              onClick={() => setActiveNav("projects")}
-            >
-              Projects
-            </a>
-            <a
-              href="#cv"
-              className={`nav-link ${activeNav === "cv" ? "active" : ""}`}
-              onClick={() => setActiveNav("cv")}
-            >
-              CV
-            </a>
-            <a
-              href="#contact"
-              className={`nav-link ${activeNav === "contact" ? "active" : ""}`}
-              onClick={() => setActiveNav("contact")}
-            >
-              Contact
-            </a>
+
+            <div className="contact-summary">
+              <a href={`tel:${profile.phone}`} className="contact-summary-item">
+                <ContactIcon type="phone" />
+                <span><strong>Call me</strong><span>{profile.phone}</span></span>
+              </a>
+              <a href={`mailto:${profile.email}`} className="contact-summary-item">
+                <ContactIcon type="email" />
+                <span><strong>Email me</strong><span>{profile.email}</span></span>
+              </a>
+              <div className="contact-summary-item">
+                <ContactIcon type="location" />
+                <span><strong>Location</strong><span>{profile.location}</span></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </header>
+
+      <div className="nav-strip">
+        <div className="container nav-strip-inner">
+          <nav id="main-navigation" className={`nav-pill ${menuOpen ? "is-open" : ""}`} aria-label="Main navigation">
+            <a href="#home" className={`nav-link ${activeNav === "home" ? "active" : ""}`}>Home</a>
+            <a href="#about" className={`nav-link ${activeNav === "about" ? "active" : ""}`}>About</a>
+            <a href="#skills" className={`nav-link ${activeNav === "skills" ? "active" : ""}`}>Skills</a>
+            <a href="#projects" className={`nav-link ${activeNav === "projects" ? "active" : ""}`}>Projects</a>
+            <a href="#cv" className={`nav-link ${activeNav === "cv" ? "active" : ""}`}>CV</a>
+            <a href="#contact" className={`nav-link ${activeNav === "contact" ? "active" : ""}`}>Contact</a>
           </nav>
-
           <button
             type="button"
-            className="theme-toggle"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-            title="Toggle theme"
+            className="menu-toggle"
+            onClick={() => setMenuOpen((isOpen) => !isOpen)}
+            aria-label={menuOpen ? "Hide navigation" : "Show navigation"}
+            aria-expanded={menuOpen}
+            aria-controls="main-navigation"
           >
-            {theme === "dark" ? "☀️" : "🌙"}
+            <span />
+            <span />
+            <span />
           </button>
         </div>
-      </header>
+      </div>
 
       <main>
         {/* Home Section */}
@@ -249,45 +282,6 @@ export default function App() {
                 </a>
                 <a href="#cv" className="btn-hero-secondary">
                   View CV
-                </a>
-              </div>
-
-              <div className="social-pill-row">
-                <a
-                  href={profile.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="social-pill pill-github"
-                >
-                  <SocialIcon type="github" />
-                  <span>GitHub</span>
-                </a>
-                <a
-                  href={profile.linkedin}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="social-pill pill-linkedin"
-                >
-                  <SocialIcon type="linkedin" />
-                  <span>LinkedIn</span>
-                </a>
-                <a
-                  href={profile.telegram}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="social-pill pill-telegram"
-                >
-                  <SocialIcon type="telegram" />
-                  <span>Telegram</span>
-                </a>
-                <a
-                  href={profile.instagram}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="social-pill pill-instagram"
-                >
-                  <SocialIcon type="instagram" />
-                  <span>Instagram</span>
                 </a>
               </div>
 
@@ -959,51 +953,6 @@ export default function App() {
 
           <div className="footer-col">
             <h4 className="footer-heading">CONNECT</h4>
-            <div className="footer-social-circles">
-              <a
-                href={profile.github}
-                target="_blank"
-                rel="noreferrer"
-                className="circle-icon pill-github"
-                aria-label="GitHub"
-              >
-                <SocialIcon type="github" />
-              </a>
-              <a
-                href={profile.linkedin}
-                target="_blank"
-                rel="noreferrer"
-                className="circle-icon pill-linkedin"
-                aria-label="LinkedIn"
-              >
-                <SocialIcon type="linkedin" />
-              </a>
-              <a
-                href={`mailto:${profile.email}`}
-                className="circle-icon pill-email"
-                aria-label="Email"
-              >
-                <SocialIcon type="email" />
-              </a>
-              <a
-                href={profile.telegram}
-                target="_blank"
-                rel="noreferrer"
-                className="circle-icon pill-telegram"
-                aria-label="Telegram"
-              >
-                <SocialIcon type="telegram" />
-              </a>
-              <a
-                href={profile.instagram}
-                target="_blank"
-                rel="noreferrer"
-                className="circle-icon pill-instagram"
-                aria-label="Instagram"
-              >
-                <SocialIcon type="instagram" />
-              </a>
-            </div>
             <a href={`mailto:${profile.email}`} className="footer-email-line">
               <SocialIcon type="email" />
               <span>{profile.email}</span>
